@@ -56,6 +56,9 @@ header p{max-width:44ch;margin-top:10px}
 .why{background:var(--panel);border-radius:10px;padding:14px 16px;margin-bottom:18px}
 .skor{font:600 clamp(64px,14vw,104px)/1 "Reem Kufi",sans-serif;color:var(--hot)}
 .row{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0}
+.hasil{margin-top:30px}.hasil p{margin-top:8px}
+.asp{margin-top:14px}.asp div{display:flex;justify-content:space-between;gap:12px}.asp b{flex:none}.asp .bar{display:block;margin:4px 0 0}.asp .bar i{background:var(--ok)}
+.moti{background:var(--deep);color:#fff;border-radius:14px;padding:22px;margin-top:30px}.moti h3{color:#ffd77a}.moti p{margin-top:8px}
 .ulas{padding:0;margin:14px 0 0;list-style:none}.ulas li{border-top:1px solid var(--line);padding:12px 0}.ulas b{display:block}.ulas span{color:var(--ok)}
 </style>
 <section id="kuis"><div id="box"></div></section>
@@ -130,19 +133,35 @@ const load=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}
 const mix=()=>{const a=[0,1,2,3];for(let i=3;i;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const fresh=()=>({i:0,ans:[],ord:Q.map(mix)});
 let s=fresh();
+// Aspek analisa: nama, nomor soal (mulai 0), saran perbaikan, motivasi, langkah hari ini.
+const A=[
+["Iman dan amal",[0,1,11],"mengingat kembali bahwa bekerja, berkeluarga, dan membantu sesama bernilai ibadah jika niat dan caranya benar","Pekerjaan yang sama bisa bernilai lebih ketika niatnya diluruskan. Tidak perlu menunggu kaya untuk mulai bermanfaat.","sebelum mulai bekerja, luruskan niat karena Allah, lalu bantu satu orang hari ini."],
+["Kebiasaan harian",[2,3,4,10],"menata urutan hari: Subuh tepat waktu, membaca Al-Qur’an, tiga pekerjaan terpenting, dan evaluasi diri sebelum tidur","Hidup tidak berubah dalam semalam, tetapi bisa berubah lewat hal kecil yang diulang setiap hari. Mulailah dari yang paling ringan.","tulis 3 pekerjaan terpenting untuk besok, lalu evaluasi diri sebelum tidur malam ini."],
+["Keuangan",[5,6],"membedakan omzet dengan aset, serta membiasakan menabung dan bersedekah","Yang menguatkan masa depan bukan hanya besarnya pemasukan, tetapi juga cara menjaganya. Nominal kecil yang rutin tetap berarti.","catat semua pengeluaran hari ini, lalu sisihkan sedikit untuk tabungan dan sedekah."],
+["Keluarga, kesehatan, dan masa depan",[7,8,9],"menjaga keseimbangan antara mencari nafkah, waktu bersama keluarga, kesehatan tubuh, dan target yang bertahap","Keluarga dan kesehatan adalah alasan kita berjuang, jadi jangan sampai keduanya dikorbankan. Melangkahlah bertahap.","luangkan 30 menit tanpa ponsel bersama keluarga atau untuk berjalan kaki."]];
+const list=a=>a.length<2?a[0]:a.slice(0,-1).join("; ")+"; dan "+a.at(-1);
+function analisa(n){
+  const v=A.map(a=>({a,b:a[1].filter(i=>s.ans[i]===0).length,t:a[1].length})),rate=x=>x.b/x.t;
+  const hi=Math.max(...v.map(rate)),lo=Math.min(...v.map(rate)),top=v.filter(x=>rate(x)===hi).map(x=>x.a[0]),low=v.find(x=>rate(x)===lo);
+  const urai=n===N?"Semua aspek terjawab benar, jadi pemahaman Anda merata.":n===0?"Belum ada jawaban yang tepat. Materi di bawah kuis ini adalah titik awal yang baik.":hi===lo?"Pemahaman Anda merata di semua aspek.":`Pemahaman terkuat Anda: ${list(top)}. Yang paling perlu diperkuat: ${low.a[0]}.`;
+  const awal=n===N?"Anda sudah memahami seluruh materi. Tantangan berikutnya adalah menjalankannya dengan konsisten.":n>=9?"Anda memahami sebagian besar materi dan punya bekal yang kuat untuk mempraktikkannya.":n>=6?"Anda sudah memiliki dasar yang baik, tetapi beberapa bagian penting masih perlu dipelajari.":"Banyak bagian materi yang masih baru bagi Anda. Itu wajar, karena belajar memang dimulai dari sini.";
+  return {v,urai,simpul:awal+(n===N?"":` Prioritas Anda adalah ${low.a[2]}.`),moti:n===N?"Ilmu paling terasa manfaatnya ketika diamalkan. Jaga yang sudah baik, lalu ajak keluarga dan teman untuk bertumbuh bersama.":low.a[3],aksi:n===N?"pilih satu dari tujuh kebiasaan di bawah dan jaga selama 7 hari berturut-turut.":low.a[4]};
+}
 const ok=()=>s.ans.filter(a=>a===0).length;
 function draw(focus){
   save(KEY,s);
   $("sun").style.transform=`translateY(${170*(1-s.ans.length/N)}px)`;
   const b=$("box");
   if(s.i>=N){
-    const n=ok(),bad=Q.map((q,i)=>[q,s.ans[i]]).filter(x=>x[1]!==0);
+    const n=ok(),h=analisa(n),bad=Q.map((q,i)=>[q,s.ans[i]]).filter(x=>x[1]!==0);
     b.innerHTML=`<p>Jawaban benar</p><div class="skor">${n}/${N}</div><h2 tabindex="-1" id="fokus">${n===N?"Semua benar. Sekarang waktunya dipraktikkan.":n>=9?"Pemahaman Anda sudah kuat.":n>=6?"Dasarnya sudah ada, tinggal diperdalam.":"Baca materinya, lalu coba sekali lagi."}</h2>
-    <p style="margin-top:10px">Skor ini mengukur pemahaman materi, bukan nilai diri atau keimanan seseorang. Langkah berikutnya: pilih satu kebiasaan dan mulai hari ini.</p>
+    <section class="hasil"><h3>Analisa jawaban Anda</h3>${h.v.map(x=>`<div class="asp"><div><span>${x.a[0]}</span><b>${x.b}/${x.t}</b></div><div class="bar"><i style="width:${x.b/x.t*100}%"></i></div></div>`).join("")}<p style="margin-top:16px">${h.urai}</p></section>
+    <section class="hasil"><h3>Kesimpulan</h3><p>${h.simpul}</p><p style="color:var(--soft);font-size:15px">Hasil ini mengukur pemahaman materi, bukan nilai diri atau keimanan seseorang.</p></section>
+    <section class="moti"><h3>Motivasi untuk Anda</h3><p>${h.moti}</p><p><b>Langkah hari ini:</b> ${h.aksi}</p></section>
     <div class="row"><button class="go" id="lagi">Ulangi kuis</button><button class="alt" id="salin">Salin hasil</button></div><p id="info" role="status"></p>
-    ${bad.length?`<h3>Yang perlu dipelajari lagi</h3><ul class="ulas">${bad.map(([q])=>`<li><b>${q[1]}</b><span>${q[2][0]}</span></li>`).join("")}</ul>`:""}`;
+    ${bad.length?`<h3>Yang perlu dipelajari lagi</h3><ul class="ulas">${bad.map(([q])=>`<li><b>${q[1]}</b><span>${q[2][0]}</span><p>${q[3]}</p></li>`).join("")}</ul>`:""}`;
     $("lagi").onclick=()=>{s=fresh();draw(1)};
-    $("salin").onclick=async()=>{const t=`Saya menjawab benar ${n} dari ${N} soal di kuis "Sukses dimulai dari keseharian" oleh misterhappy.education.`;try{await navigator.clipboard.writeText(t);$("info").textContent="Hasil disalin. Tempel di WhatsApp atau media sosial."}catch{$("info").textContent=t}};
+    $("salin").onclick=async()=>{const t=`Saya menjawab benar ${n} dari ${N} soal di kuis "Sukses dimulai dari keseharian" oleh misterhappy.education. Langkah saya hari ini: ${h.aksi}`;try{await navigator.clipboard.writeText(t);$("info").textContent="Hasil disalin. Tempel di WhatsApp atau media sosial."}catch{$("info").textContent=t}};
   }else{
     const q=Q[s.i],a=s.ans[s.i],done=a!==undefined;
     b.innerHTML=`<div class="meta"><span>Soal ${s.i+1} dari ${N}</span><span>${q[0]}</span></div><div class="bar"><i style="width:${s.ans.length/N*100}%"></i></div>
